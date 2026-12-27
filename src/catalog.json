@@ -1,0 +1,4529 @@
+{
+  "version": 1,
+  "format": "sg-catalog",
+  "packages": [
+    {
+      "id": "core",
+      "name": "核心包",
+      "hint": "通用，不依赖领域"
+    },
+    {
+      "id": "audio",
+      "name": "音频包",
+      "hint": "声音与音频处理"
+    },
+    {
+      "id": "rf",
+      "name": "射频包",
+      "hint": "中频 / 基带与模拟调制"
+    }
+  ],
+  "categories": {
+    "input": {
+      "label": "输入",
+      "hint": "产生信号"
+    },
+    "process": {
+      "label": "处理",
+      "hint": "变换信号"
+    },
+    "output": {
+      "label": "输出",
+      "hint": "消费信号"
+    }
+  },
+  "nodes": [
+    {
+      "type": "file_input",
+      "name": "文件输入",
+      "package": "core",
+      "category": "input",
+      "desc": "实时播放 WAV / MP3 / CSV / RAW 实数或 IQ 采样文件：载入后在引擎时钟驱动下逐片输出采样，可循环。MP3 由内置解码器解码。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "format",
+        "fs"
+      ],
+      "params": [
+        {
+          "key": "path",
+          "label": "文件",
+          "type": "path",
+          "default": "",
+          "group": "文件"
+        },
+        {
+          "key": "format",
+          "label": "解释格式",
+          "type": "enum",
+          "options": [
+            "wav",
+            "mp3",
+            "csv",
+            "raw_f32",
+            "raw_iq"
+          ],
+          "optionLabels": [
+            "WAV",
+            "MP3",
+            "CSV 文本",
+            "RAW 实数 f32",
+            "RAW IQ（f32 交织）"
+          ],
+          "default": "wav",
+          "group": "文件"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符",
+          "hint": "WAV / MP3 以文件头为准"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 16,
+          "group": "描述符",
+          "hint": "WAV / MP3 以文件头为准"
+        },
+        {
+          "key": "loop",
+          "label": "循环读取",
+          "type": "bool",
+          "default": false,
+          "group": "播放"
+        }
+      ]
+    },
+    {
+      "type": "audio_input",
+      "name": "音频输入（声卡）",
+      "package": "core",
+      "category": "input",
+      "desc": "实时采集系统默认输入设备（麦克风 / 线路输入）的采样流，并自动重采样到节点采样率。未检测到输入设备时输出静音。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "fs",
+        "channels",
+        "gain_db"
+      ],
+      "params": [
+        {
+          "key": "gain_db",
+          "label": "输入增益",
+          "type": "float",
+          "default": 0,
+          "min": -60,
+          "max": 30,
+          "unit": "dB",
+          "step": 0.5,
+          "mod": true,
+          "group": "输入"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 8000,
+          "max": 192000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符",
+          "hint": "采集数据自动重采样到该采样率"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 8,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "system_audio_input",
+      "name": "系统内部声音输入",
+      "package": "core",
+      "category": "input",
+      "desc": "通过 Windows WASAPI 环回（Loopback）实时采集系统输出端点正在播放的内部声音（系统提示音、播放器、浏览器音频等），自动重采样到节点采样率。可与「音频输入（声卡）」同时使用；未启用环回时输出静音。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "fs",
+        "channels",
+        "gain_db"
+      ],
+      "params": [
+        {
+          "key": "gain_db",
+          "label": "输入增益",
+          "type": "float",
+          "default": 0,
+          "min": -60,
+          "max": 30,
+          "unit": "dB",
+          "step": 0.5,
+          "mod": true,
+          "group": "输入"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 8000,
+          "max": 192000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符",
+          "hint": "环回采集数据自动重采样到该采样率"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 8,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "wave_gen",
+      "name": "波形发生器",
+      "package": "core",
+      "category": "input",
+      "desc": "周期波形源：正弦、方波、三角、锯齿、脉冲与直流。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "waveform",
+        "freq",
+        "amp"
+      ],
+      "params": [
+        {
+          "key": "waveform",
+          "label": "波形",
+          "type": "enum",
+          "options": [
+            "sine",
+            "square",
+            "triangle",
+            "saw",
+            "pulse",
+            "dc"
+          ],
+          "optionLabels": [
+            "正弦",
+            "方波",
+            "三角",
+            "锯齿",
+            "脉冲",
+            "直流"
+          ],
+          "default": "sine",
+          "group": "波形"
+        },
+        {
+          "key": "freq",
+          "label": "频率",
+          "type": "float",
+          "default": 440,
+          "min": 0,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "波形"
+        },
+        {
+          "key": "amp",
+          "label": "幅度",
+          "type": "float",
+          "default": 0.5,
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "mod": true,
+          "group": "波形"
+        },
+        {
+          "key": "offset",
+          "label": "直流偏置",
+          "type": "float",
+          "default": 0,
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "group": "波形"
+        },
+        {
+          "key": "phase",
+          "label": "初相",
+          "type": "float",
+          "default": 0,
+          "min": -360,
+          "max": 360,
+          "unit": "°",
+          "step": 1,
+          "group": "波形"
+        },
+        {
+          "key": "duty",
+          "label": "占空比",
+          "type": "float",
+          "default": 0.5,
+          "min": 0.01,
+          "max": 0.99,
+          "step": 0.01,
+          "group": "波形"
+        },
+        {
+          "key": "format",
+          "label": "分量",
+          "type": "enum",
+          "options": [
+            "real",
+            "complex"
+          ],
+          "optionLabels": [
+            "实数",
+            "复数（复指数）"
+          ],
+          "default": "real",
+          "group": "描述符"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 16,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "sweep_pulse",
+      "name": "扫频与脉冲",
+      "package": "core",
+      "category": "input",
+      "desc": "线性/对数扫频、单脉冲或脉冲串，用于测量与激励。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "kind",
+        "f0",
+        "f1"
+      ],
+      "params": [
+        {
+          "key": "kind",
+          "label": "类型",
+          "type": "enum",
+          "options": [
+            "linear",
+            "log",
+            "impulse",
+            "pulse_train"
+          ],
+          "optionLabels": [
+            "线性扫频",
+            "对数扫频",
+            "单脉冲",
+            "脉冲串"
+          ],
+          "default": "linear",
+          "group": "激励"
+        },
+        {
+          "key": "f0",
+          "label": "起始频率",
+          "type": "float",
+          "default": 100,
+          "min": 0,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "激励"
+        },
+        {
+          "key": "f1",
+          "label": "结束频率",
+          "type": "float",
+          "default": 10000,
+          "min": 0,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "激励"
+        },
+        {
+          "key": "sweep_ms",
+          "label": "扫频时长",
+          "type": "float",
+          "default": 200,
+          "min": 1,
+          "max": 60000,
+          "unit": "ms",
+          "step": 1,
+          "group": "激励"
+        },
+        {
+          "key": "period_ms",
+          "label": "脉冲周期",
+          "type": "float",
+          "default": 10,
+          "min": 0.1,
+          "max": 10000,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "激励"
+        },
+        {
+          "key": "width_ms",
+          "label": "脉冲宽度",
+          "type": "float",
+          "default": 0.5,
+          "min": 0.01,
+          "max": 1000,
+          "unit": "ms",
+          "step": 0.01,
+          "group": "激励"
+        },
+        {
+          "key": "amp",
+          "label": "幅度",
+          "type": "float",
+          "default": 0.8,
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "group": "激励"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 8,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "noise",
+      "name": "噪声",
+      "package": "core",
+      "category": "input",
+      "desc": "可控随机源：白 / 粉 / 棕噪声，均匀或高斯分布，固定种子可复现。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "color",
+        "level",
+        "seed"
+      ],
+      "params": [
+        {
+          "key": "dist",
+          "label": "分布",
+          "type": "enum",
+          "options": [
+            "uniform",
+            "gaussian"
+          ],
+          "optionLabels": [
+            "均匀",
+            "高斯"
+          ],
+          "default": "uniform",
+          "group": "随机源"
+        },
+        {
+          "key": "color",
+          "label": "谱色",
+          "type": "enum",
+          "options": [
+            "white",
+            "pink",
+            "brown"
+          ],
+          "optionLabels": [
+            "白",
+            "粉",
+            "棕"
+          ],
+          "default": "white",
+          "group": "随机源"
+        },
+        {
+          "key": "level",
+          "label": "电平",
+          "type": "float",
+          "default": 0.25,
+          "min": 0,
+          "max": 4,
+          "step": 0.01,
+          "mod": true,
+          "group": "随机源"
+        },
+        {
+          "key": "seed",
+          "label": "随机种子",
+          "type": "int",
+          "default": 42,
+          "min": 0,
+          "max": 2147483647,
+          "group": "随机源"
+        },
+        {
+          "key": "format",
+          "label": "分量",
+          "type": "enum",
+          "options": [
+            "real",
+            "complex"
+          ],
+          "optionLabels": [
+            "实数",
+            "复数（IQ 独立）"
+          ],
+          "default": "real",
+          "group": "描述符"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 8,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "hum_gen",
+      "name": "工频哼声发生器",
+      "package": "audio",
+      "category": "input",
+      "desc": "带 2 / 3 / 4 次谐波的工频哼声源：可设左右声道相位差，用于模拟老式通信电台 / 变压器交流哼声。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "freq"
+      ],
+      "params": [
+        {
+          "key": "freq",
+          "label": "基频",
+          "type": "float",
+          "default": 58,
+          "min": 1,
+          "max": 1000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "哼声"
+        },
+        {
+          "key": "level",
+          "label": "电平",
+          "type": "float",
+          "default": 0.05,
+          "min": 0,
+          "max": 1,
+          "step": 0.005,
+          "mod": true,
+          "group": "哼声"
+        },
+        {
+          "key": "h2",
+          "label": "2 次谐波",
+          "type": "float",
+          "default": 0.5,
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "group": "谐波"
+        },
+        {
+          "key": "h3",
+          "label": "3 次谐波",
+          "type": "float",
+          "default": 0.3,
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "group": "谐波"
+        },
+        {
+          "key": "h4",
+          "label": "4 次谐波",
+          "type": "float",
+          "default": 0.2,
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "group": "谐波"
+        },
+        {
+          "key": "phase_deg",
+          "label": "左声道初相",
+          "type": "float",
+          "default": 0,
+          "min": -360,
+          "max": 360,
+          "unit": "°",
+          "step": 1,
+          "group": "声道"
+        },
+        {
+          "key": "lr_phase_deg",
+          "label": "右声道相位差",
+          "type": "float",
+          "default": 12,
+          "min": -180,
+          "max": 180,
+          "unit": "°",
+          "step": 1,
+          "group": "声道"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符"
+        },
+        {
+          "key": "channels",
+          "label": "通道数",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 8,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "qam_gen",
+      "name": "数字调制源",
+      "package": "rf",
+      "category": "input",
+      "desc": "生成 QPSK / 16-QAM / 64-QAM / 8-PSK / 16-PSK 复基带 I/Q 信号，带升余弦符号过渡、加性高斯噪声、相位旋转与载波频偏；直接接入「频域输出 · 星座图」即可观察星座点云。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "复流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "modulation",
+        "symbol_rate"
+      ],
+      "params": [
+        {
+          "key": "modulation",
+          "label": "调制方式",
+          "type": "enum",
+          "options": [
+            "qpsk",
+            "16qam",
+            "64qam",
+            "8psk",
+            "16psk"
+          ],
+          "optionLabels": [
+            "QPSK",
+            "16-QAM",
+            "64-QAM",
+            "8-PSK",
+            "16-PSK"
+          ],
+          "default": "16qam",
+          "group": "调制"
+        },
+        {
+          "key": "symbol_rate",
+          "label": "符号率",
+          "type": "float",
+          "default": 2400,
+          "min": 100,
+          "max": 240000,
+          "unit": "Bd",
+          "step": 100,
+          "group": "调制",
+          "hint": "每秒传送的符号数；每符号采样点数 = 采样率 / 符号率"
+        },
+        {
+          "key": "rolloff",
+          "label": "滚降系数 α",
+          "type": "float",
+          "default": 0.35,
+          "min": 0.05,
+          "max": 1,
+          "step": 0.05,
+          "group": "成形",
+          "hint": "符号边界升余弦过渡的滚降系数；α 越大过渡越平滑、星座轨迹越明显"
+        },
+        {
+          "key": "noise_db",
+          "label": "信道噪声",
+          "type": "float",
+          "default": -32,
+          "min": -80,
+          "max": 0,
+          "unit": "dB",
+          "step": 1,
+          "group": "信道",
+          "hint": "加性高斯噪声相对平均符号能量的比值；越接近 0 dB 星座点云越发散"
+        },
+        {
+          "key": "phase_deg",
+          "label": "相位旋转",
+          "type": "float",
+          "default": 0,
+          "min": -180,
+          "max": 180,
+          "unit": "°",
+          "step": 1,
+          "mod": true,
+          "group": "信道"
+        },
+        {
+          "key": "freq_offset",
+          "label": "载波频偏",
+          "type": "float",
+          "default": 0,
+          "min": -20000,
+          "max": 20000,
+          "unit": "Hz",
+          "step": 10,
+          "group": "信道",
+          "hint": "引入 Constant Phase Offset，使星座整体持续旋转（可由 NCO 解调补偿）"
+        },
+        {
+          "key": "amp",
+          "label": "输出幅度",
+          "type": "float",
+          "default": 0.9,
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "mod": true,
+          "group": "信道"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1000,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符"
+        },
+        {
+          "key": "seed",
+          "label": "符号种子",
+          "type": "int",
+          "default": 7,
+          "min": 0,
+          "max": 2147483647,
+          "group": "描述符",
+          "hint": "确定性伪随机符号与噪声种子，固定种子下星座完全可复现"
+        }
+      ]
+    },
+    {
+      "type": "sstv_gen",
+      "name": "无线图像源",
+      "package": "rf",
+      "category": "input",
+      "desc": "生成慢扫描电视（SSTV）/ 无线电传真图像副载波音频：1200 Hz 黑 ~ 2300 Hz 白、1500 Hz 行/帧同步，逐行 R/G/B 扫描彩色测试图案；经 AM / FM 调制后由「无线图像解码器」还原画面。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "副载波",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "mode",
+        "picture"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "扫描制式",
+          "type": "enum",
+          "options": [
+            "fast",
+            "robot36",
+            "martin1",
+            "scottie1"
+          ],
+          "optionLabels": [
+            "快速演示 128×96",
+            "Robot 36 · 320×72",
+            "Martin M1 · 256×256",
+            "Scottie S1 · 320×256"
+          ],
+          "default": "fast",
+          "group": "扫描"
+        },
+        {
+          "key": "picture",
+          "label": "测试图案",
+          "type": "enum",
+          "options": [
+            "bars",
+            "testcard",
+            "gradient"
+          ],
+          "optionLabels": [
+            "彩条与灰阶",
+            "测试卡",
+            "彩色渐变"
+          ],
+          "default": "bars",
+          "group": "扫描"
+        },
+        {
+          "key": "amp",
+          "label": "副载波幅度",
+          "type": "float",
+          "default": 0.5,
+          "min": 0,
+          "max": 2,
+          "step": 0.05,
+          "group": "信号",
+          "hint": "音频幅度；解码只依赖瞬时频率，AM 衰落与音量变化不影响还原"
+        },
+        {
+          "key": "fs",
+          "label": "采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 8000,
+          "max": 500000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "描述符"
+        }
+      ]
+    },
+    {
+      "type": "pulse_emitter",
+      "name": "脉冲发射器",
+      "package": "audio",
+      "category": "input",
+      "desc": "脉冲波形发射器：6 种统一相位波形、全波/正半波/负半波、波宽即周期、间隔填波、边沿淡入淡出、确定性噪声与总时长联动。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "wave",
+        "width_ms"
+      ],
+      "params": [
+        {
+          "key": "wave",
+          "label": "波形",
+          "type": "enum",
+          "options": [
+            "sine",
+            "triangle",
+            "saw",
+            "square",
+            "noise",
+            "dc"
+          ],
+          "optionLabels": [
+            "正弦",
+            "三角",
+            "锯齿",
+            "方波",
+            "噪声",
+            "直流/触发"
+          ],
+          "default": "sine",
+          "group": "波形",
+          "hint": "所有周期波从 0 电平出发、前半周期为正后半为负；直流/触发输出矩形高电平"
+        },
+        {
+          "key": "half_wave",
+          "label": "半波模式",
+          "type": "enum",
+          "options": [
+            "full",
+            "positive",
+            "negative"
+          ],
+          "optionLabels": [
+            "全波",
+            "正半波",
+            "负半波"
+          ],
+          "default": "full",
+          "group": "波形",
+          "hint": "作用于脉冲波与间隔内输出的每个波：只保留对应半周，另一半周静音"
+        },
+        {
+          "key": "width_ms",
+          "label": "波宽",
+          "type": "float",
+          "default": 10,
+          "min": 0.1,
+          "max": 5000,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "时序",
+          "hint": "一个脉冲 = 一个完整载波周期（0.1~5000 ms），频率 = 1 / 波宽（0.2 Hz~10 kHz）"
+        },
+        {
+          "key": "interval_ms",
+          "label": "间隔",
+          "type": "float",
+          "default": 10,
+          "min": 0,
+          "max": 60000,
+          "unit": "ms",
+          "step": 1,
+          "group": "时序",
+          "hint": "脉冲之间的静音/填波时长；自动保证至少容纳 max(1, 间隔波数) 个周期"
+        },
+        {
+          "key": "interval_waves",
+          "label": "间隔波数",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 100,
+          "group": "时序",
+          "hint": "间隔内输出多少个与脉冲同形的波（0~100，0 为完全静音），同样受半波模式影响"
+        },
+        {
+          "key": "count",
+          "label": "数量",
+          "type": "int",
+          "default": 5,
+          "min": 1,
+          "max": 10000,
+          "group": "时序",
+          "hint": "发射的脉冲（周期）个数，1~10000"
+        },
+        {
+          "key": "time_s",
+          "label": "总时间",
+          "type": "float",
+          "default": 0.09,
+          "min": 0.001,
+          "max": 60,
+          "unit": "s",
+          "step": 0.001,
+          "group": "时序",
+          "hint": "总时长 = 数量 × 波宽 + (数量 − 1) × 间隔（最大 60 s）；改此项自动反推数量"
+        },
+        {
+          "key": "ramp_ms",
+          "label": "边沿",
+          "type": "float",
+          "default": 0,
+          "min": 0,
+          "max": 50,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "时序",
+          "hint": "脉冲起止的线性淡入淡出时间（0~50 ms），调大可消除硬切爆音"
+        },
+        {
+          "key": "peak",
+          "label": "峰值",
+          "type": "float",
+          "default": 0.5,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "mod": true,
+          "group": "波形",
+          "hint": "归一化幅度 0.0~1.0，可由控制输入实时调制"
+        },
+        {
+          "key": "seed",
+          "label": "噪声种子",
+          "type": "int",
+          "default": 12345,
+          "min": 0,
+          "max": 2147483647,
+          "group": "波形",
+          "hint": "确定性哈希种子：固定种子下每个脉冲的噪声形状完全一致"
+        },
+        {
+          "key": "loop",
+          "label": "循环发射",
+          "type": "bool",
+          "default": true,
+          "group": "播放",
+          "hint": "循环发射整个序列；关闭则播完总时长后静音"
+        }
+      ]
+    },
+    {
+      "type": "melody_editor",
+      "name": "音程编辑器",
+      "package": "core",
+      "category": "process",
+      "desc": "输入一路声音，按钢琴卷帘中编辑的不同时间音调序列实时变调演奏出乐曲，并同步输出当前音符的「音程数据」。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        },
+        {
+          "id": "pitch",
+          "label": "音程",
+          "kind": "interval"
+        }
+      ],
+      "summary": [
+        "base_midi",
+        "length_s"
+      ],
+      "params": [
+        {
+          "key": "notes",
+          "label": "乐谱",
+          "type": "melody",
+          "default": [
+            {
+              "start": 0,
+              "dur": 0.5,
+              "midi": 60
+            },
+            {
+              "start": 0.5,
+              "dur": 0.5,
+              "midi": 64
+            },
+            {
+              "start": 1,
+              "dur": 0.5,
+              "midi": 67
+            },
+            {
+              "start": 1.5,
+              "dur": 0.5,
+              "midi": 72
+            },
+            {
+              "start": 2,
+              "dur": 0.5,
+              "midi": 67
+            },
+            {
+              "start": 2.5,
+              "dur": 0.5,
+              "midi": 64
+            },
+            {
+              "start": 3,
+              "dur": 0.5,
+              "midi": 62
+            },
+            {
+              "start": 3.5,
+              "dur": 0.5,
+              "midi": 60
+            }
+          ],
+          "group": "音程",
+          "hint": "点击「编辑音程…」打开钢琴卷帘，按时间格点击添加 / 删除不同音高的音符"
+        },
+        {
+          "key": "base_midi",
+          "label": "基准音",
+          "type": "int",
+          "default": 69,
+          "min": 24,
+          "max": 96,
+          "group": "音程",
+          "hint": "输入信号对应的 MIDI 音高（69 = A4 440 Hz），各音符相对它变调"
+        },
+        {
+          "key": "step_s",
+          "label": "时间格",
+          "type": "float",
+          "default": 0.25,
+          "min": 0.05,
+          "max": 2,
+          "unit": "s",
+          "step": 0.05,
+          "group": "音程",
+          "hint": "钢琴卷帘每列的时间长度"
+        },
+        {
+          "key": "length_s",
+          "label": "乐曲时长",
+          "type": "float",
+          "default": 4,
+          "min": 0.25,
+          "max": 60,
+          "unit": "s",
+          "step": 0.25,
+          "group": "音程",
+          "hint": "音程序列总时长，播完后按「循环演奏」处理"
+        },
+        {
+          "key": "loop",
+          "label": "循环演奏",
+          "type": "bool",
+          "default": true,
+          "group": "演奏",
+          "hint": "循环演奏整段乐谱；关闭则播完后静音"
+        },
+        {
+          "key": "fade_ms",
+          "label": "音符淡变",
+          "type": "float",
+          "default": 8,
+          "min": 0,
+          "max": 100,
+          "unit": "ms",
+          "step": 1,
+          "group": "演奏",
+          "hint": "音高切换与音符起止的平滑时间，避免爆音"
+        },
+        {
+          "key": "gain",
+          "label": "输出增益",
+          "type": "float",
+          "default": 0.8,
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "mod": true,
+          "group": "演奏"
+        }
+      ]
+    },
+    {
+      "type": "track_editor",
+      "name": "音轨编辑器",
+      "package": "core",
+      "category": "process",
+      "desc": "多轨时间轴编排：每条轨道可选输入变调或内置波形，按时间格放置片段并混合输出成乐曲。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "length_s",
+        "gain"
+      ],
+      "params": [
+        {
+          "key": "tracks",
+          "label": "音轨",
+          "type": "tracks",
+          "default": [
+            {
+              "name": "主旋律",
+              "wave": "input",
+              "base_midi": 69,
+              "gain": 0.55,
+              "pan": -0.15,
+              "mute": false,
+              "solo": false,
+              "clips": [
+                {
+                  "start": 0,
+                  "dur": 0.5,
+                  "midi": 69
+                },
+                {
+                  "start": 0.5,
+                  "dur": 0.5,
+                  "midi": 72
+                },
+                {
+                  "start": 1,
+                  "dur": 0.5,
+                  "midi": 76
+                },
+                {
+                  "start": 1.5,
+                  "dur": 0.5,
+                  "midi": 72
+                },
+                {
+                  "start": 2,
+                  "dur": 0.5,
+                  "midi": 74
+                },
+                {
+                  "start": 2.5,
+                  "dur": 0.5,
+                  "midi": 72
+                },
+                {
+                  "start": 3,
+                  "dur": 0.5,
+                  "midi": 71
+                },
+                {
+                  "start": 3.5,
+                  "dur": 0.5,
+                  "midi": 69
+                }
+              ]
+            },
+            {
+              "name": "和声",
+              "wave": "triangle",
+              "base_midi": 69,
+              "gain": 0.26,
+              "pan": 0.25,
+              "mute": false,
+              "solo": false,
+              "clips": [
+                {
+                  "start": 0,
+                  "dur": 1,
+                  "midi": 60
+                },
+                {
+                  "start": 1,
+                  "dur": 1,
+                  "midi": 64
+                },
+                {
+                  "start": 2,
+                  "dur": 1,
+                  "midi": 65
+                },
+                {
+                  "start": 3,
+                  "dur": 1,
+                  "midi": 60
+                }
+              ]
+            },
+            {
+              "name": "低音",
+              "wave": "sine",
+              "base_midi": 69,
+              "gain": 0.42,
+              "pan": 0,
+              "mute": false,
+              "solo": false,
+              "clips": [
+                {
+                  "start": 0,
+                  "dur": 2,
+                  "midi": 45
+                },
+                {
+                  "start": 2,
+                  "dur": 2,
+                  "midi": 43
+                }
+              ]
+            }
+          ],
+          "group": "音轨",
+          "hint": "点击「编辑音轨…」打开多轨时间轴，按轨道与时间格点击添加 / 删除片段"
+        },
+        {
+          "key": "step_s",
+          "label": "时间格",
+          "type": "float",
+          "default": 0.25,
+          "min": 0.05,
+          "max": 2,
+          "unit": "s",
+          "step": 0.05,
+          "group": "时间",
+          "hint": "多轨时间轴每列的时间长度"
+        },
+        {
+          "key": "length_s",
+          "label": "乐曲时长",
+          "type": "float",
+          "default": 4,
+          "min": 0.25,
+          "max": 60,
+          "unit": "s",
+          "step": 0.25,
+          "group": "时间",
+          "hint": "音轨编排总时长，播完后按「循环演奏」处理"
+        },
+        {
+          "key": "loop",
+          "label": "循环演奏",
+          "type": "bool",
+          "default": true,
+          "group": "演奏",
+          "hint": "循环演奏整段编曲；关闭则播完后静音"
+        },
+        {
+          "key": "fade_ms",
+          "label": "片段淡变",
+          "type": "float",
+          "default": 8,
+          "min": 0,
+          "max": 100,
+          "unit": "ms",
+          "step": 1,
+          "group": "演奏",
+          "hint": "片段起止与音高切换的平滑时间，避免爆音"
+        },
+        {
+          "key": "gain",
+          "label": "输出增益",
+          "type": "float",
+          "default": 0.7,
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "mod": true,
+          "group": "演奏"
+        }
+      ]
+    },
+    {
+      "type": "gain_bias",
+      "name": "增益与偏置",
+      "package": "core",
+      "category": "process",
+      "desc": "线性增益（dB）、直流偏置、极性反转与可选硬限幅。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "gain_db",
+        "bias"
+      ],
+      "params": [
+        {
+          "key": "gain_db",
+          "label": "增益",
+          "type": "float",
+          "default": -6,
+          "min": -120,
+          "max": 60,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "参数"
+        },
+        {
+          "key": "bias",
+          "label": "偏置",
+          "type": "float",
+          "default": 0,
+          "min": -2,
+          "max": 2,
+          "step": 0.01,
+          "mod": true,
+          "group": "参数"
+        },
+        {
+          "key": "invert",
+          "label": "极性反转",
+          "type": "bool",
+          "default": false,
+          "group": "参数"
+        },
+        {
+          "key": "clamp",
+          "label": "限幅到 ±1",
+          "type": "bool",
+          "default": false,
+          "group": "参数"
+        }
+      ]
+    },
+    {
+      "type": "peak_norm",
+      "name": "峰值归一化",
+      "package": "audio",
+      "category": "process",
+      "desc": "按目标 dBFS 自动缩放峰值：累计峰值模式无延迟且整段结束即达到全局目标峰值；逐片模式对每片精确归一。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "target_db"
+      ],
+      "params": [
+        {
+          "key": "target_db",
+          "label": "目标峰值",
+          "type": "float",
+          "default": -1,
+          "min": -60,
+          "max": 0,
+          "unit": "dBFS",
+          "step": 0.1,
+          "mod": true,
+          "group": "归一化"
+        },
+        {
+          "key": "mode",
+          "label": "模式",
+          "type": "enum",
+          "options": [
+            "running",
+            "slice"
+          ],
+          "optionLabels": [
+            "累计峰值（无延迟）",
+            "逐片精确归一"
+          ],
+          "default": "running",
+          "group": "归一化",
+          "hint": "累计模式按历史最大峰值缩放，保证不超目标且无延迟；逐片模式按当前片峰值精确归一"
+        },
+        {
+          "key": "max_gain_db",
+          "label": "最大增益",
+          "type": "float",
+          "default": 60,
+          "min": 0,
+          "max": 120,
+          "unit": "dB",
+          "step": 1,
+          "group": "归一化"
+        }
+      ]
+    },
+    {
+      "type": "mixer",
+      "name": "混音器",
+      "package": "core",
+      "category": "process",
+      "desc": "多路显式求和，各路独立增益与静音；输入描述符必须一致。",
+      "inputs": [
+        {
+          "id": "in1",
+          "label": "入 1",
+          "kind": "stream"
+        },
+        {
+          "id": "in2",
+          "label": "入 2",
+          "kind": "stream"
+        },
+        {
+          "id": "in3",
+          "label": "入 3",
+          "kind": "stream"
+        },
+        {
+          "id": "in4",
+          "label": "入 4",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "gain1",
+        "gain2",
+        "master_db"
+      ],
+      "params": [
+        {
+          "key": "gain1",
+          "label": "增益 1",
+          "type": "float",
+          "default": 0,
+          "min": -120,
+          "max": 24,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "各通道"
+        },
+        {
+          "key": "gain2",
+          "label": "增益 2",
+          "type": "float",
+          "default": 0,
+          "min": -120,
+          "max": 24,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "各通道"
+        },
+        {
+          "key": "gain3",
+          "label": "增益 3",
+          "type": "float",
+          "default": 0,
+          "min": -120,
+          "max": 24,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "各通道"
+        },
+        {
+          "key": "gain4",
+          "label": "增益 4",
+          "type": "float",
+          "default": 0,
+          "min": -120,
+          "max": 24,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "各通道"
+        },
+        {
+          "key": "mute1",
+          "label": "静音 1",
+          "type": "bool",
+          "default": false,
+          "group": "各通道"
+        },
+        {
+          "key": "mute2",
+          "label": "静音 2",
+          "type": "bool",
+          "default": false,
+          "group": "各通道"
+        },
+        {
+          "key": "mute3",
+          "label": "静音 3",
+          "type": "bool",
+          "default": false,
+          "group": "各通道"
+        },
+        {
+          "key": "mute4",
+          "label": "静音 4",
+          "type": "bool",
+          "default": false,
+          "group": "各通道"
+        },
+        {
+          "key": "master_db",
+          "label": "主增益",
+          "type": "float",
+          "default": 0,
+          "min": -120,
+          "max": 24,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "主控"
+        }
+      ]
+    },
+    {
+      "type": "wave_combine",
+      "name": "多波形合成",
+      "package": "core",
+      "category": "process",
+      "desc": "多路波形运算输出一路：相加 / 相乘 / 错时叠加 / 最大值 / 最小值 / FFT 频域合成；各路可独立加权，输入描述符须一致。",
+      "inputs": [
+        {
+          "id": "in1",
+          "label": "入 1",
+          "kind": "stream"
+        },
+        {
+          "id": "in2",
+          "label": "入 2",
+          "kind": "stream"
+        },
+        {
+          "id": "in3",
+          "label": "入 3",
+          "kind": "stream"
+        },
+        {
+          "id": "in4",
+          "label": "入 4",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "mode"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "合成方式",
+          "type": "enum",
+          "options": [
+            "sum",
+            "product",
+            "overlay",
+            "max",
+            "min",
+            "fft_synth"
+          ],
+          "optionLabels": [
+            "相加",
+            "相乘",
+            "叠加",
+            "最大值",
+            "最小值",
+            "FFT合成"
+          ],
+          "default": "sum",
+          "group": "合成方式"
+        },
+        {
+          "key": "gain1",
+          "label": "权重 1",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "group": "各路权重"
+        },
+        {
+          "key": "gain2",
+          "label": "权重 2",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "group": "各路权重"
+        },
+        {
+          "key": "gain3",
+          "label": "权重 3",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "group": "各路权重"
+        },
+        {
+          "key": "gain4",
+          "label": "权重 4",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 4,
+          "step": 0.05,
+          "group": "各路权重"
+        },
+        {
+          "key": "overlay_ms",
+          "label": "错时步进",
+          "type": "float",
+          "default": 0,
+          "min": 0,
+          "max": 200,
+          "unit": "ms",
+          "step": 0.5,
+          "group": "叠加与频域",
+          "hint": "仅「叠加」/「FFT合成」：相邻输入的错开时间（入 1 不延迟）"
+        },
+        {
+          "key": "fft_size",
+          "label": "FFT 帧长",
+          "type": "int",
+          "default": 1024,
+          "min": 256,
+          "max": 8192,
+          "step": 256,
+          "group": "叠加与频域",
+          "hint": "仅「FFT合成」，自动规整为 2 的幂"
+        },
+        {
+          "key": "fft_mode",
+          "label": "频域合成",
+          "type": "enum",
+          "options": [
+            "complex",
+            "mag_max",
+            "mag_sum"
+          ],
+          "optionLabels": [
+            "复数谱加权相加",
+            "逐 bin 幅度最大",
+            "幅度相加"
+          ],
+          "default": "complex",
+          "group": "叠加与频域",
+          "hint": "仅「FFT合成」"
+        },
+        {
+          "key": "master_db",
+          "label": "主增益",
+          "type": "float",
+          "default": 0,
+          "min": -60,
+          "max": 24,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "主控"
+        },
+        {
+          "key": "limit_mode",
+          "label": "输出限幅",
+          "type": "enum",
+          "options": [
+            "none",
+            "clip",
+            "normalize"
+          ],
+          "optionLabels": [
+            "不限幅",
+            "硬限幅 ±1",
+            "峰值归一化"
+          ],
+          "default": "none",
+          "group": "主控"
+        }
+      ]
+    },
+    {
+      "type": "routing",
+      "name": "路由与分量工具",
+      "package": "core",
+      "category": "process",
+      "desc": "通道复制 / 交换 / 取单路、I/Q 分路与合成，以及取实部、虚部、模、相位、共轭。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "mode"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "模式",
+          "type": "enum",
+          "options": [
+            "copy",
+            "swap",
+            "extract",
+            "split_iq",
+            "merge_iq",
+            "take_real",
+            "take_imag",
+            "magnitude",
+            "phase",
+            "conjugate"
+          ],
+          "optionLabels": [
+            "通道复制",
+            "交换前两路",
+            "取单路",
+            "I/Q 分路",
+            "I/Q 合成",
+            "取实部",
+            "取虚部",
+            "取模",
+            "取相位",
+            "共轭"
+          ],
+          "default": "copy",
+          "group": "模式"
+        },
+        {
+          "key": "channels",
+          "label": "输出通道数",
+          "type": "int",
+          "default": 2,
+          "min": 1,
+          "max": 16,
+          "group": "模式",
+          "hint": "仅「通道复制」"
+        },
+        {
+          "key": "index",
+          "label": "通道序号",
+          "type": "int",
+          "default": 0,
+          "min": 0,
+          "max": 15,
+          "group": "模式",
+          "hint": "仅「取单路」，从 0 开始"
+        }
+      ]
+    },
+    {
+      "type": "iir",
+      "name": "IIR 滤波器",
+      "package": "core",
+      "category": "process",
+      "desc": "双二阶节级联：低通 / 高通 / 带通 / 陷波 / 峰值 / 低架 / 高架。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "type",
+        "freq",
+        "q"
+      ],
+      "params": [
+        {
+          "key": "type",
+          "label": "类型",
+          "type": "enum",
+          "options": [
+            "lowpass",
+            "highpass",
+            "bandpass",
+            "notch",
+            "peak",
+            "lowshelf",
+            "highshelf"
+          ],
+          "optionLabels": [
+            "低通",
+            "高通",
+            "带通",
+            "陷波",
+            "峰值",
+            "低架",
+            "高架"
+          ],
+          "default": "lowpass",
+          "group": "滤波器"
+        },
+        {
+          "key": "freq",
+          "label": "频率",
+          "type": "float",
+          "default": 1000,
+          "min": 1,
+          "max": 20000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "滤波器"
+        },
+        {
+          "key": "q",
+          "label": "Q",
+          "type": "float",
+          "default": 0.707,
+          "min": 0.1,
+          "max": 30,
+          "step": 0.01,
+          "mod": true,
+          "group": "滤波器"
+        },
+        {
+          "key": "gain_db",
+          "label": "增益",
+          "type": "float",
+          "default": 6,
+          "min": -40,
+          "max": 40,
+          "unit": "dB",
+          "step": 0.1,
+          "group": "滤波器"
+        },
+        {
+          "key": "stages",
+          "label": "级联级数",
+          "type": "int",
+          "default": 1,
+          "min": 1,
+          "max": 4,
+          "group": "滤波器"
+        }
+      ]
+    },
+    {
+      "type": "fir",
+      "name": "FIR 滤波器",
+      "package": "core",
+      "category": "process",
+      "desc": "窗函数法线性相位 FIR（低通 / 高通 / 带通 / 带阻），直接型实现。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "type",
+        "cutoff",
+        "taps"
+      ],
+      "params": [
+        {
+          "key": "type",
+          "label": "类型",
+          "type": "enum",
+          "options": [
+            "lowpass",
+            "highpass",
+            "bandpass",
+            "bandstop"
+          ],
+          "optionLabels": [
+            "低通",
+            "高通",
+            "带通",
+            "带阻"
+          ],
+          "default": "lowpass",
+          "group": "滤波器"
+        },
+        {
+          "key": "cutoff",
+          "label": "截止 / 中心频率",
+          "type": "float",
+          "default": 5000,
+          "min": 1,
+          "max": 20000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "滤波器"
+        },
+        {
+          "key": "bandwidth",
+          "label": "带宽",
+          "type": "float",
+          "default": 2000,
+          "min": 1,
+          "max": 20000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "滤波器"
+        },
+        {
+          "key": "taps",
+          "label": "抽头数",
+          "type": "int",
+          "default": 63,
+          "min": 3,
+          "max": 513,
+          "step": 2,
+          "group": "滤波器"
+        }
+      ]
+    },
+    {
+      "type": "fft",
+      "name": "FFT",
+      "package": "core",
+      "category": "process",
+      "desc": "时域采样流 → 谱帧。内部缓冲 N 点，按重叠率逐帧输出。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "谱帧",
+          "kind": "spectrum"
+        }
+      ],
+      "summary": [
+        "fft_size",
+        "overlap",
+        "window"
+      ],
+      "params": [
+        {
+          "key": "fft_size",
+          "label": "FFT 大小",
+          "type": "enum",
+          "options": [
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192
+          ],
+          "default": 1024,
+          "group": "分析"
+        },
+        {
+          "key": "overlap",
+          "label": "重叠率",
+          "type": "enum",
+          "options": [
+            0,
+            0.5
+          ],
+          "optionLabels": [
+            "0%",
+            "50%"
+          ],
+          "default": 0.5,
+          "group": "分析"
+        },
+        {
+          "key": "window",
+          "label": "窗函数",
+          "type": "enum",
+          "options": [
+            "hann",
+            "hamming",
+            "blackman",
+            "rect"
+          ],
+          "optionLabels": [
+            "汉宁",
+            "海明",
+            "布莱克曼",
+            "矩形"
+          ],
+          "default": "hann",
+          "group": "分析"
+        }
+      ]
+    },
+    {
+      "type": "ifft",
+      "name": "IFFT",
+      "package": "core",
+      "category": "process",
+      "desc": "谱帧 → 时域采样流，加权重叠相加（WOLA）还原；输出分量跟随上游 FFT。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "谱帧",
+          "kind": "spectrum"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "latency"
+      ],
+      "params": []
+    },
+    {
+      "type": "spectral_shaper",
+      "name": "谱塑形",
+      "package": "core",
+      "category": "process",
+      "desc": "对谱帧逐频点施加复频响（增益与相位）：低通 / 高通 / 带通 / 峰值 / 搁架 / 固定增益。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "谱帧",
+          "kind": "spectrum"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "谱帧",
+          "kind": "spectrum"
+        }
+      ],
+      "summary": [
+        "mode",
+        "freq",
+        "gain_db"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "频率响应",
+          "type": "enum",
+          "options": [
+            "gain",
+            "lowpass",
+            "highpass",
+            "bandpass",
+            "peak",
+            "lowshelf",
+            "highshelf"
+          ],
+          "optionLabels": [
+            "固定增益",
+            "低通",
+            "高通",
+            "带通",
+            "峰值",
+            "低架",
+            "高架"
+          ],
+          "default": "lowpass",
+          "group": "响应"
+        },
+        {
+          "key": "freq",
+          "label": "频率",
+          "type": "float",
+          "default": 2000,
+          "min": 1,
+          "max": 20000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "响应"
+        },
+        {
+          "key": "q",
+          "label": "Q",
+          "type": "float",
+          "default": 0.707,
+          "min": 0.1,
+          "max": 30,
+          "step": 0.01,
+          "group": "响应"
+        },
+        {
+          "key": "gain_db",
+          "label": "增益",
+          "type": "float",
+          "default": 6,
+          "min": -60,
+          "max": 40,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "响应"
+        }
+      ]
+    },
+    {
+      "type": "rate_convert",
+      "name": "速率转换",
+      "package": "core",
+      "category": "process",
+      "desc": "重采样到目标采样率（线性或加窗 sinc），保持分量、通道与相对长度。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "target_fs",
+        "quality"
+      ],
+      "params": [
+        {
+          "key": "target_fs",
+          "label": "目标采样率",
+          "type": "float",
+          "default": 48000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "重采样"
+        },
+        {
+          "key": "quality",
+          "label": "质量档",
+          "type": "enum",
+          "options": [
+            "linear",
+            "sinc"
+          ],
+          "optionLabels": [
+            "快速（线性）",
+            "高精度（sinc-16）"
+          ],
+          "default": "sinc",
+          "group": "重采样"
+        }
+      ]
+    },
+    {
+      "type": "delay",
+      "name": "延迟",
+      "package": "core",
+      "category": "process",
+      "desc": "带反馈与干湿混合的延迟线（最大 2 秒）。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "delay_ms",
+        "feedback",
+        "mix"
+      ],
+      "params": [
+        {
+          "key": "delay_ms",
+          "label": "延迟时间",
+          "type": "float",
+          "default": 120,
+          "min": 0,
+          "max": 2000,
+          "unit": "ms",
+          "step": 1,
+          "mod": true,
+          "group": "延迟线"
+        },
+        {
+          "key": "feedback",
+          "label": "反馈",
+          "type": "float",
+          "default": 0.35,
+          "min": 0,
+          "max": 0.95,
+          "step": 0.01,
+          "mod": true,
+          "group": "延迟线"
+        },
+        {
+          "key": "mix",
+          "label": "湿声混合",
+          "type": "float",
+          "default": 0.3,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "延迟线"
+        }
+      ]
+    },
+    {
+      "type": "nonlinear",
+      "name": "非线性",
+      "package": "core",
+      "category": "process",
+      "desc": "幅度映射与检波：软削波、硬削波、三次多项式、全波 / 半波整流。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "mode",
+        "drive",
+        "mix"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "模式",
+          "type": "enum",
+          "options": [
+            "soft",
+            "hard",
+            "poly",
+            "rect_full",
+            "rect_half"
+          ],
+          "optionLabels": [
+            "软削波 tanh",
+            "硬削波",
+            "三次多项式",
+            "全波整流",
+            "半波整流"
+          ],
+          "default": "soft",
+          "group": "映射"
+        },
+        {
+          "key": "drive",
+          "label": "驱动",
+          "type": "float",
+          "default": 2,
+          "min": 0.1,
+          "max": 60,
+          "step": 0.1,
+          "mod": true,
+          "group": "映射"
+        },
+        {
+          "key": "bias",
+          "label": "偏置",
+          "type": "float",
+          "default": 0,
+          "min": -1,
+          "max": 1,
+          "step": 0.01,
+          "group": "映射"
+        },
+        {
+          "key": "mix",
+          "label": "湿声混合",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "映射"
+        }
+      ]
+    },
+    {
+      "type": "lfo",
+      "name": "LFO（控制源）",
+      "package": "core",
+      "category": "process",
+      "desc": "低频控制信号源：每片输出一个控制值，可接分析器观测或送入脚本节点。",
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "控制",
+          "kind": "control"
+        }
+      ],
+      "summary": [
+        "wave",
+        "freq",
+        "depth"
+      ],
+      "params": [
+        {
+          "key": "wave",
+          "label": "波形",
+          "type": "enum",
+          "options": [
+            "sine",
+            "triangle",
+            "square",
+            "saw"
+          ],
+          "optionLabels": [
+            "正弦",
+            "三角",
+            "方波",
+            "锯齿"
+          ],
+          "default": "sine",
+          "group": "调制"
+        },
+        {
+          "key": "freq",
+          "label": "频率",
+          "type": "float",
+          "default": 1,
+          "min": 0.001,
+          "max": 1000,
+          "unit": "Hz",
+          "step": 0.01,
+          "mod": true,
+          "group": "调制"
+        },
+        {
+          "key": "depth",
+          "label": "深度",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "group": "调制"
+        },
+        {
+          "key": "offset",
+          "label": "偏置",
+          "type": "float",
+          "default": 0,
+          "min": -10,
+          "max": 10,
+          "step": 0.01,
+          "group": "调制"
+        },
+        {
+          "key": "phase",
+          "label": "初相",
+          "type": "float",
+          "default": 0,
+          "min": -360,
+          "max": 360,
+          "unit": "°",
+          "step": 1,
+          "group": "调制"
+        }
+      ]
+    },
+    {
+      "type": "envelope",
+      "name": "包络跟随",
+      "package": "core",
+      "category": "process",
+      "desc": "采样流 → 控制量：峰值或 RMS 检波，带启动 / 释放时间。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "流",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "控制",
+          "kind": "control"
+        }
+      ],
+      "summary": [
+        "mode",
+        "attack_ms",
+        "release_ms"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "检波方式",
+          "type": "enum",
+          "options": [
+            "peak",
+            "rms"
+          ],
+          "optionLabels": [
+            "峰值",
+            "RMS"
+          ],
+          "default": "peak",
+          "group": "检波"
+        },
+        {
+          "key": "attack_ms",
+          "label": "启动时间",
+          "type": "float",
+          "default": 2,
+          "min": 0.01,
+          "max": 1000,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "检波"
+        },
+        {
+          "key": "release_ms",
+          "label": "释放时间",
+          "type": "float",
+          "default": 80,
+          "min": 0.1,
+          "max": 5000,
+          "unit": "ms",
+          "step": 1,
+          "group": "检波"
+        },
+        {
+          "key": "gain",
+          "label": "增益",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 100,
+          "step": 0.1,
+          "group": "检波"
+        }
+      ]
+    },
+    {
+      "type": "analyzer",
+      "name": "频域输出（分析仪）",
+      "package": "core",
+      "category": "output",
+      "desc": "输出类观测终点：接入采样流或谱帧，在节点卡片内实时显示频域图（频谱 / 瀑布 / 梅尔频谱）、时域图（时域波形 / 示波 / 眼图）、星座、李萨如图形与电平。无输出端口，作为汇点使用。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "any"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "mode"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "显示模式",
+          "type": "enum",
+          "options": [
+            "spectrum",
+            "waveform",
+            "time",
+            "mel",
+            "waterfall",
+            "constellation",
+            "lissajous",
+            "eye",
+            "levels"
+          ],
+          "optionLabels": [
+            "频谱（频域）",
+            "示波（时域）",
+            "时域图",
+            "梅尔频谱",
+            "瀑布图",
+            "星座图",
+            "李萨如图形",
+            "眼图",
+            "电平表"
+          ],
+          "default": "spectrum",
+          "group": "显示",
+          "hint": "节点的观测显示方式；每种图表在下方「采样」组显示各自可调的采样参数"
+        },
+        {
+          "key": "fft_size",
+          "label": "FFT 点数",
+          "type": "enum",
+          "options": [
+            1024,
+            2048,
+            4096,
+            8192
+          ],
+          "default": 2048,
+          "group": "采样",
+          "hint": "频谱 / 梅尔频谱 / 瀑布图做 FFT 的采样点数：越大频率分辨率越高、时间分辨率越低（精细频谱与频谱放大窗保留 FFT 点数/2 个频点）"
+        },
+        {
+          "key": "spec_bins",
+          "label": "频谱分桶",
+          "type": "enum",
+          "options": [
+            64,
+            128,
+            256,
+            512
+          ],
+          "default": 256,
+          "group": "采样",
+          "hint": "节点内频谱图（及分析仪 spectrum 数据）的频点分桶数量：越多曲线越细"
+        },
+        {
+          "key": "scope_points",
+          "label": "示波样点",
+          "type": "enum",
+          "options": [
+            512,
+            1024,
+            2048,
+            4096,
+            8192
+          ],
+          "default": 2048,
+          "group": "采样",
+          "hint": "示波折线保留的最近原始样点数：越多时间窗越长、细节越密"
+        },
+        {
+          "key": "time_points",
+          "label": "时域样点",
+          "type": "enum",
+          "options": [
+            256,
+            512,
+            1024,
+            2048,
+            4096,
+            8192
+          ],
+          "default": 1024,
+          "group": "采样",
+          "hint": "时域图折线保留的最近原始样点数：越多时间窗越长、分辨率越高"
+        },
+        {
+          "key": "mel_bands",
+          "label": "梅尔频带",
+          "type": "enum",
+          "options": [
+            16,
+            24,
+            32,
+            48,
+            64,
+            96
+          ],
+          "default": 48,
+          "group": "采样",
+          "hint": "梅尔频谱的三角滤波频带数：越多纵向频率细节越密"
+        },
+        {
+          "key": "mel_rows",
+          "label": "梅尔历史行",
+          "type": "enum",
+          "options": [
+            8,
+            16,
+            24,
+            32,
+            48,
+            64
+          ],
+          "default": 32,
+          "group": "采样",
+          "hint": "梅尔频谱保留的历史帧行数（每行间隔 = FFT 点数 / 4 个样点）：越多时间历史越长"
+        },
+        {
+          "key": "wf_cols",
+          "label": "瀑布频点",
+          "type": "enum",
+          "options": [
+            32,
+            64,
+            128,
+            256
+          ],
+          "default": 128,
+          "group": "采样",
+          "hint": "瀑布图横向的频点列数（对 FFT 幅度谱线性分桶）：越多横向频率越细"
+        },
+        {
+          "key": "wf_rows",
+          "label": "瀑布历史行",
+          "type": "enum",
+          "options": [
+            8,
+            16,
+            24,
+            32,
+            48,
+            64
+          ],
+          "default": 32,
+          "group": "采样",
+          "hint": "瀑布图纵向保留的历史帧行数（每行间隔 = FFT 点数 / 4 个样点）：越多时间历史越长"
+        },
+        {
+          "key": "const_points",
+          "label": "星座点数",
+          "type": "enum",
+          "options": [
+            512,
+            1024,
+            2048,
+            4096,
+            8192
+          ],
+          "default": 2048,
+          "group": "采样",
+          "hint": "星座图最多绘制的 I/Q 采样点数：越多点云越密"
+        },
+        {
+          "key": "lissajous_points",
+          "label": "李萨如点数",
+          "type": "enum",
+          "options": [
+            512,
+            1024,
+            2048,
+            4096,
+            8192
+          ],
+          "default": 2048,
+          "group": "采样",
+          "hint": "李萨如图形保留的最近 X/Y 轨迹点数：越多余辉轨迹越长、细节越密"
+        },
+        {
+          "key": "lissajous_delay",
+          "label": "李萨如延迟",
+          "type": "enum",
+          "options": [
+            0,
+            8,
+            16,
+            32,
+            64,
+            128,
+            256,
+            512
+          ],
+          "optionLabels": [
+            "0",
+            "8",
+            "16",
+            "32",
+            "64",
+            "128",
+            "256",
+            "512"
+          ],
+          "default": 64,
+          "group": "采样",
+          "hint": "单声道实时信号用「当前样点 vs 延迟样点」构造 X/Y 相位轨迹；立体声取左/右声道、复信号取 I/Q 时此参数不生效"
+        },
+        {
+          "key": "eye_symbol_rate",
+          "label": "符号率",
+          "type": "float",
+          "default": 2400,
+          "min": 100,
+          "max": 24000,
+          "unit": "Bd",
+          "step": 100,
+          "group": "眼图",
+          "hint": "按符号周期 T = 采样率 / 符号率 将波形折叠叠加；应与上游数字调制源的符号率一致"
+        },
+        {
+          "key": "eye_traces",
+          "label": "叠加轨迹数",
+          "type": "int",
+          "default": 48,
+          "min": 4,
+          "max": 160,
+          "step": 4,
+          "group": "眼图",
+          "hint": "眼图叠加的最近符号段数量：越多余辉越密，噪声与码间干扰越容易显现"
+        },
+        {
+          "key": "eye_phase",
+          "label": "采样相位",
+          "type": "float",
+          "default": 0,
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.01,
+          "group": "眼图",
+          "hint": "折叠窗口的相位微调（以符号周期为单位）；眼睛张开最大处即最佳判决时刻"
+        },
+        {
+          "key": "eye_component",
+          "label": "观测分量",
+          "type": "enum",
+          "options": [
+            "i",
+            "q"
+          ],
+          "optionLabels": [
+            "I 路（实部）",
+            "Q 路（虚部）"
+          ],
+          "default": "i",
+          "group": "眼图",
+          "hint": "复基带信号取 I 或 Q 分量折叠为实眼图；实数流固定取实部"
+        }
+      ]
+    },
+    {
+      "type": "compressor",
+      "name": "压缩器",
+      "package": "audio",
+      "category": "process",
+      "desc": "前馈动态范围压缩：阈值、比率、启动 / 释放、软拐点与补偿增益。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "threshold_db",
+        "ratio",
+        "makeup_db"
+      ],
+      "params": [
+        {
+          "key": "threshold_db",
+          "label": "阈值",
+          "type": "float",
+          "default": -18,
+          "min": -80,
+          "max": 0,
+          "unit": "dB",
+          "step": 0.5,
+          "mod": true,
+          "group": "动态"
+        },
+        {
+          "key": "ratio",
+          "label": "压缩比",
+          "type": "float",
+          "default": 4,
+          "min": 1,
+          "max": 20,
+          "step": 0.1,
+          "group": "动态"
+        },
+        {
+          "key": "attack_ms",
+          "label": "启动",
+          "type": "float",
+          "default": 8,
+          "min": 0.1,
+          "max": 500,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "动态"
+        },
+        {
+          "key": "release_ms",
+          "label": "释放",
+          "type": "float",
+          "default": 120,
+          "min": 1,
+          "max": 5000,
+          "unit": "ms",
+          "step": 1,
+          "group": "动态"
+        },
+        {
+          "key": "knee_db",
+          "label": "拐点宽度",
+          "type": "float",
+          "default": 6,
+          "min": 0,
+          "max": 30,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "动态"
+        },
+        {
+          "key": "makeup_db",
+          "label": "补偿增益",
+          "type": "float",
+          "default": 4,
+          "min": 0,
+          "max": 40,
+          "unit": "dB",
+          "step": 0.1,
+          "group": "动态"
+        }
+      ]
+    },
+    {
+      "type": "limiter",
+      "name": "限制器",
+      "package": "audio",
+      "category": "process",
+      "desc": "峰值上限控制，防止设备输出与文件写入削波。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "ceiling_db",
+        "release_ms"
+      ],
+      "params": [
+        {
+          "key": "ceiling_db",
+          "label": "上限",
+          "type": "float",
+          "default": -1,
+          "min": -24,
+          "max": 0,
+          "unit": "dBFS",
+          "step": 0.1,
+          "group": "限制"
+        },
+        {
+          "key": "release_ms",
+          "label": "释放",
+          "type": "float",
+          "default": 60,
+          "min": 1,
+          "max": 2000,
+          "unit": "ms",
+          "step": 1,
+          "group": "限制"
+        }
+      ]
+    },
+    {
+      "type": "gate",
+      "name": "噪声门",
+      "package": "audio",
+      "category": "process",
+      "desc": "低于阈值时按门限深度衰减，带启动与释放。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "threshold_db",
+        "range_db"
+      ],
+      "params": [
+        {
+          "key": "threshold_db",
+          "label": "阈值",
+          "type": "float",
+          "default": -45,
+          "min": -90,
+          "max": 0,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "门限"
+        },
+        {
+          "key": "range_db",
+          "label": "关闭衰减",
+          "type": "float",
+          "default": -60,
+          "min": -90,
+          "max": 0,
+          "unit": "dB",
+          "step": 1,
+          "group": "门限"
+        },
+        {
+          "key": "attack_ms",
+          "label": "启动",
+          "type": "float",
+          "default": 2,
+          "min": 0.1,
+          "max": 200,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "门限"
+        },
+        {
+          "key": "release_ms",
+          "label": "释放",
+          "type": "float",
+          "default": 120,
+          "min": 1,
+          "max": 3000,
+          "unit": "ms",
+          "step": 1,
+          "group": "门限"
+        }
+      ]
+    },
+    {
+      "type": "reverb",
+      "name": "混响",
+      "package": "audio",
+      "category": "process",
+      "desc": "Schroeder 算法混响：并联梳状滤波 + 串联全通，带阻尼与干湿混合。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "size",
+        "damping",
+        "mix"
+      ],
+      "params": [
+        {
+          "key": "size",
+          "label": "空间大小",
+          "type": "float",
+          "default": 0.6,
+          "min": 0.1,
+          "max": 1,
+          "step": 0.01,
+          "group": "混响"
+        },
+        {
+          "key": "damping",
+          "label": "阻尼",
+          "type": "float",
+          "default": 0.4,
+          "min": 0,
+          "max": 0.95,
+          "step": 0.01,
+          "group": "混响"
+        },
+        {
+          "key": "mix",
+          "label": "湿声混合",
+          "type": "float",
+          "default": 0.25,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "混响"
+        }
+      ]
+    },
+    {
+      "type": "saturation",
+      "name": "音色饱和",
+      "package": "audio",
+      "category": "process",
+      "desc": "带预增益的软饱和（磁带 / 电子管曲线）与干湿混合。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "mode",
+        "drive",
+        "mix"
+      ],
+      "params": [
+        {
+          "key": "mode",
+          "label": "模式",
+          "type": "enum",
+          "options": [
+            "tape",
+            "tube"
+          ],
+          "optionLabels": [
+            "磁带（对称）",
+            "电子管（非对称）"
+          ],
+          "default": "tape",
+          "group": "饱和"
+        },
+        {
+          "key": "drive",
+          "label": "驱动",
+          "type": "float",
+          "default": 6,
+          "min": 0,
+          "max": 36,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "饱和"
+        },
+        {
+          "key": "mix",
+          "label": "湿声混合",
+          "type": "float",
+          "default": 0.6,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "饱和"
+        }
+      ]
+    },
+    {
+      "type": "modulation",
+      "name": "调制效果",
+      "package": "audio",
+      "category": "process",
+      "desc": "合唱：LFO 调制短延迟线与干声混合。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "rate_hz",
+        "depth_ms",
+        "mix"
+      ],
+      "params": [
+        {
+          "key": "rate_hz",
+          "label": "速率",
+          "type": "float",
+          "default": 0.6,
+          "min": 0.01,
+          "max": 20,
+          "unit": "Hz",
+          "step": 0.01,
+          "mod": true,
+          "group": "合唱"
+        },
+        {
+          "key": "depth_ms",
+          "label": "深度",
+          "type": "float",
+          "default": 2.5,
+          "min": 0,
+          "max": 20,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "合唱"
+        },
+        {
+          "key": "delay_ms",
+          "label": "基础延迟",
+          "type": "float",
+          "default": 8,
+          "min": 0.5,
+          "max": 40,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "合唱"
+        },
+        {
+          "key": "mix",
+          "label": "湿声混合",
+          "type": "float",
+          "default": 0.4,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "合唱"
+        }
+      ]
+    },
+    {
+      "type": "graphic_eq",
+      "name": "图形均衡器",
+      "package": "audio",
+      "category": "process",
+      "desc": "五段峰值均衡：60 Hz / 250 Hz / 1 kHz / 4 kHz / 12 kHz。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "eq1",
+        "eq3",
+        "eq5"
+      ],
+      "params": [
+        {
+          "key": "eq1",
+          "label": "60 Hz",
+          "type": "float",
+          "default": 0,
+          "min": -18,
+          "max": 18,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "各段增益"
+        },
+        {
+          "key": "eq2",
+          "label": "250 Hz",
+          "type": "float",
+          "default": 0,
+          "min": -18,
+          "max": 18,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "各段增益"
+        },
+        {
+          "key": "eq3",
+          "label": "1 kHz",
+          "type": "float",
+          "default": 0,
+          "min": -18,
+          "max": 18,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "各段增益"
+        },
+        {
+          "key": "eq4",
+          "label": "4 kHz",
+          "type": "float",
+          "default": 0,
+          "min": -18,
+          "max": 18,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "各段增益"
+        },
+        {
+          "key": "eq5",
+          "label": "12 kHz",
+          "type": "float",
+          "default": 0,
+          "min": -18,
+          "max": 18,
+          "unit": "dB",
+          "step": 0.5,
+          "group": "各段增益"
+        }
+      ]
+    },
+    {
+      "type": "octave_shift",
+      "name": "八度升降",
+      "package": "audio",
+      "category": "process",
+      "desc": "音频八度升降处理：双读头 Hann 交叉淡变滑动窗变调，保持时长不变（升八度频率 ×2、降八度 ÷2），支持干湿混合。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "direction",
+        "octaves"
+      ],
+      "params": [
+        {
+          "key": "direction",
+          "label": "方向",
+          "type": "enum",
+          "options": [
+            "up",
+            "down"
+          ],
+          "optionLabels": [
+            "升八度",
+            "降八度"
+          ],
+          "default": "up",
+          "group": "八度"
+        },
+        {
+          "key": "octaves",
+          "label": "八度数",
+          "type": "float",
+          "default": 1,
+          "min": 0.25,
+          "max": 3,
+          "step": 0.25,
+          "group": "八度",
+          "hint": "升降的八度数量：1 = 一个八度（频率 ×2 或 ÷2），0.5 = 半个八度（三全音），可调制",
+          "mod": true
+        },
+        {
+          "key": "mix",
+          "label": "湿声混合",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "混合",
+          "hint": "0 = 原声直通，1 = 全变调，中间为干湿混合"
+        },
+        {
+          "key": "gain",
+          "label": "输出增益",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 2,
+          "step": 0.01,
+          "group": "混合"
+        }
+      ]
+    },
+    {
+      "type": "nco",
+      "name": "NCO 频移混频器",
+      "package": "rf",
+      "category": "process",
+      "desc": "数控振荡器混频：把输入搬移到新的中心频率，输出复数流。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "复流",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "freq_hz",
+        "mode"
+      ],
+      "params": [
+        {
+          "key": "freq_hz",
+          "label": "本振频率",
+          "type": "float",
+          "default": 100000,
+          "min": -50000000,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "NCO"
+        },
+        {
+          "key": "phase_deg",
+          "label": "初始相位",
+          "type": "float",
+          "default": 0,
+          "min": -360,
+          "max": 360,
+          "unit": "°",
+          "step": 1,
+          "group": "NCO"
+        },
+        {
+          "key": "amp",
+          "label": "本振幅度",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "group": "NCO"
+        },
+        {
+          "key": "mode",
+          "label": "混频方式",
+          "type": "enum",
+          "options": [
+            "complex",
+            "real"
+          ],
+          "optionLabels": [
+            "复混频 e^{-jωn}",
+            "实混频 cos(ωn)"
+          ],
+          "default": "complex",
+          "group": "NCO"
+        }
+      ]
+    },
+    {
+      "type": "analog_modem",
+      "name": "模拟调制与解调",
+      "package": "rf",
+      "category": "process",
+      "desc": "AM / DSB / FM / PM 调制与解调；FM 解调需要复数输入（I/Q）。结构性节点（解调输出实数流）。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "direction",
+        "mode",
+        "carrier_hz"
+      ],
+      "params": [
+        {
+          "key": "direction",
+          "label": "方向",
+          "type": "enum",
+          "options": [
+            "mod",
+            "demod"
+          ],
+          "optionLabels": [
+            "调制",
+            "解调"
+          ],
+          "default": "mod",
+          "group": "调制"
+        },
+        {
+          "key": "mode",
+          "label": "模式",
+          "type": "enum",
+          "options": [
+            "am",
+            "dsb",
+            "fm",
+            "pm"
+          ],
+          "optionLabels": [
+            "AM",
+            "DSB-SC",
+            "FM",
+            "PM"
+          ],
+          "default": "am",
+          "group": "调制"
+        },
+        {
+          "key": "carrier_hz",
+          "label": "载波频率",
+          "type": "float",
+          "default": 10000,
+          "min": 0,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "mod": true,
+          "group": "调制"
+        },
+        {
+          "key": "mod_index",
+          "label": "调制指数",
+          "type": "float",
+          "default": 0.5,
+          "min": 0,
+          "max": 10,
+          "step": 0.01,
+          "group": "调制"
+        },
+        {
+          "key": "deviation_hz",
+          "label": "频偏",
+          "type": "float",
+          "default": 3000,
+          "min": 0,
+          "max": 10000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "调制"
+        },
+        {
+          "key": "bandwidth_hz",
+          "label": "解调滤波带宽",
+          "type": "float",
+          "default": 5000,
+          "min": 1,
+          "max": 50000000,
+          "unit": "Hz",
+          "step": 1,
+          "group": "解调"
+        }
+      ]
+    },
+    {
+      "type": "radio_image_decoder",
+      "name": "无线图像解码器",
+      "package": "rf",
+      "category": "process",
+      "desc": "解码无线电传输的图像：对 AM / FM 解调后的音频做正交鉴频，从 1200~2300 Hz SSTV 副载波与 1500 Hz 同步脉冲中逐行还原 R/G/B 彩色画面；打开「无线图像解码」窗口实时查看。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "音频",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "直通",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "protocol",
+        "picture_mode"
+      ],
+      "params": [
+        {
+          "key": "protocol",
+          "label": "扫描制式",
+          "type": "enum",
+          "options": [
+            "fast",
+            "robot36",
+            "martin1",
+            "scottie1"
+          ],
+          "optionLabels": [
+            "快速演示 128×96",
+            "Robot 36 · 320×72",
+            "Martin M1 · 256×256",
+            "Scottie S1 · 320×256"
+          ],
+          "default": "fast",
+          "group": "解码"
+        },
+        {
+          "key": "picture_mode",
+          "label": "成像方式",
+          "type": "enum",
+          "options": [
+            "sstv",
+            "fax"
+          ],
+          "optionLabels": [
+            "SSTV 彩色（RGB 逐行）",
+            "传真灰度（亮度逐行）"
+          ],
+          "default": "sstv",
+          "group": "解码"
+        },
+        {
+          "key": "gain",
+          "label": "输入增益",
+          "type": "float",
+          "default": 1,
+          "min": 0,
+          "max": 20,
+          "step": 0.1,
+          "mod": true,
+          "group": "解码"
+        },
+        {
+          "key": "lpf_hz",
+          "label": "鉴频低通",
+          "type": "float",
+          "default": 700,
+          "min": 100,
+          "max": 5000,
+          "unit": "Hz",
+          "step": 50,
+          "group": "解码",
+          "hint": "正交下变频后的低通截止频率；1200~2300 Hz 副载波对应 −550~+550 Hz 基带偏移"
+        }
+      ]
+    },
+    {
+      "type": "agc",
+      "name": "AGC",
+      "package": "rf",
+      "category": "process",
+      "desc": "自动增益控制：按目标电平平滑调整增益，支持实数与复数流。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "target_db",
+        "attack_ms",
+        "release_ms"
+      ],
+      "params": [
+        {
+          "key": "target_db",
+          "label": "目标电平",
+          "type": "float",
+          "default": -12,
+          "min": -60,
+          "max": 0,
+          "unit": "dB",
+          "step": 1,
+          "mod": true,
+          "group": "AGC"
+        },
+        {
+          "key": "attack_ms",
+          "label": "启动",
+          "type": "float",
+          "default": 10,
+          "min": 0.1,
+          "max": 2000,
+          "unit": "ms",
+          "step": 0.1,
+          "group": "AGC"
+        },
+        {
+          "key": "release_ms",
+          "label": "释放",
+          "type": "float",
+          "default": 200,
+          "min": 1,
+          "max": 10000,
+          "unit": "ms",
+          "step": 1,
+          "group": "AGC"
+        },
+        {
+          "key": "max_gain_db",
+          "label": "最大增益",
+          "type": "float",
+          "default": 40,
+          "min": 0,
+          "max": 120,
+          "unit": "dB",
+          "step": 1,
+          "group": "AGC"
+        }
+      ]
+    },
+    {
+      "type": "correlator",
+      "name": "相关器",
+      "package": "rf",
+      "category": "process",
+      "desc": "与 Barker-13 参考模板做滑动相关，输出相关值实数流（可归一化）。结构性节点。",
+      "structural": true,
+      "noBypass": true,
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "相关值",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "chip_len",
+        "normalize"
+      ],
+      "params": [
+        {
+          "key": "chip_len",
+          "label": "码片长度",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 4096,
+          "step": 1,
+          "group": "相关器",
+          "hint": "每个 Barker 码片的采样点数"
+        },
+        {
+          "key": "normalize",
+          "label": "归一化",
+          "type": "bool",
+          "default": true,
+          "group": "相关器"
+        }
+      ]
+    },
+    {
+      "type": "pulse_shaper",
+      "name": "脉冲整形滤波器",
+      "package": "rf",
+      "category": "process",
+      "desc": "升余弦 / 根升余弦 / 高斯脉冲成形 FIR，不改变采样率。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "出",
+          "kind": "stream"
+        }
+      ],
+      "summary": [
+        "type",
+        "rolloff",
+        "symbol_ms"
+      ],
+      "params": [
+        {
+          "key": "type",
+          "label": "类型",
+          "type": "enum",
+          "options": [
+            "raised_cosine",
+            "root_raised_cosine",
+            "gaussian"
+          ],
+          "optionLabels": [
+            "升余弦",
+            "根升余弦",
+            "高斯"
+          ],
+          "default": "raised_cosine",
+          "group": "成形"
+        },
+        {
+          "key": "rolloff",
+          "label": "滚降系数 α",
+          "type": "float",
+          "default": 0.35,
+          "min": 0,
+          "max": 1,
+          "step": 0.01,
+          "group": "成形"
+        },
+        {
+          "key": "symbol_ms",
+          "label": "符号周期",
+          "type": "float",
+          "default": 0.5,
+          "min": 0.001,
+          "max": 100,
+          "unit": "ms",
+          "step": 0.01,
+          "group": "成形"
+        }
+      ]
+    },
+    {
+      "type": "recorder",
+      "name": "波形记录器",
+      "package": "core",
+      "category": "output",
+      "desc": "输出类汇点：从播放开始连续记录输入波形，直到「复位」清空；时间轴持续增长，可缩放查看细节、左右滚动，同时提供长时域图与无限历史的瀑布图。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "any"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "record_rate",
+        "capacity_s"
+      ],
+      "params": [
+        {
+          "key": "record_rate",
+          "label": "记录采样率",
+          "type": "enum",
+          "options": [
+            2000,
+            4000,
+            8000,
+            16000,
+            48000
+          ],
+          "optionLabels": [
+            "2 kHz",
+            "4 kHz",
+            "8 kHz",
+            "16 kHz",
+            "48 kHz"
+          ],
+          "default": 8000,
+          "group": "记录",
+          "hint": "长时波形的等效记录采样率：越高细节越细、占用内存越多；最近 0.68 s 原始样点另作细节缓冲"
+        },
+        {
+          "key": "capacity_s",
+          "label": "时长上限",
+          "type": "enum",
+          "options": [
+            60,
+            180,
+            600,
+            1800
+          ],
+          "optionLabels": [
+            "60 秒",
+            "3 分钟",
+            "10 分钟",
+            "30 分钟"
+          ],
+          "default": 600,
+          "group": "记录",
+          "hint": "长时波形占用的内存上限；超出后自动按倍率抽稀旧数据，时间轴仍从 0 持续生长，直至复位清空"
+        },
+        {
+          "key": "fft_size",
+          "label": "瀑布 FFT 点数",
+          "type": "enum",
+          "options": [
+            512,
+            1024,
+            2048,
+            4096
+          ],
+          "default": 1024,
+          "group": "瀑布"
+        },
+        {
+          "key": "wf_cols",
+          "label": "瀑布频点",
+          "type": "enum",
+          "options": [
+            64,
+            128,
+            256
+          ],
+          "default": 128,
+          "group": "瀑布"
+        }
+      ]
+    },
+    {
+      "type": "spectrogram3d",
+      "name": "3D 时域频谱图",
+      "package": "core",
+      "category": "output",
+      "desc": "输出类汇点：以伪 3D 透视曲面呈现「时间 × 频率 × 幅度（dBFS）」的时域频谱，瀑布历史无限增长，可调节视角、俯仰、高度增益与显示行数；复位清空。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "any"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "fft_size",
+        "wf_cols"
+      ],
+      "params": [
+        {
+          "key": "fft_size",
+          "label": "FFT 点数",
+          "type": "enum",
+          "options": [
+            512,
+            1024,
+            2048,
+            4096
+          ],
+          "default": 1024,
+          "group": "采样"
+        },
+        {
+          "key": "wf_cols",
+          "label": "频率分辨率",
+          "type": "enum",
+          "options": [
+            64,
+            128,
+            256
+          ],
+          "default": 128,
+          "group": "采样"
+        }
+      ]
+    },
+    {
+      "type": "device_output",
+      "name": "音频输出（声卡）",
+      "package": "core",
+      "category": "output",
+      "desc": "实时终点：把输入直接送入系统音频输出设备。多个输出节点的采样会混合；没有可用声卡时由空设备时钟驱动（静音）。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "gain_db"
+      ],
+      "params": [
+        {
+          "key": "gain_db",
+          "label": "输出增益",
+          "type": "float",
+          "default": -3,
+          "min": -120,
+          "max": 12,
+          "unit": "dB",
+          "step": 0.1,
+          "mod": true,
+          "group": "增益"
+        }
+      ]
+    },
+    {
+      "type": "file_output",
+      "name": "文件输出（实时录制）",
+      "package": "core",
+      "category": "output",
+      "desc": "实时把输入逐块写入 WAV / CSV / RAW f32 文件，运行即开始录制，停止时收尾。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "path",
+        "format"
+      ],
+      "params": [
+        {
+          "key": "path",
+          "label": "输出路径",
+          "type": "path",
+          "default": "render/out.wav",
+          "group": "文件"
+        },
+        {
+          "key": "format",
+          "label": "格式",
+          "type": "enum",
+          "options": [
+            "wav",
+            "csv",
+            "raw_f32"
+          ],
+          "optionLabels": [
+            "WAV",
+            "CSV 文本",
+            "RAW 实数 f32"
+          ],
+          "default": "wav",
+          "group": "文件"
+        },
+        {
+          "key": "bit_depth",
+          "label": "位深",
+          "type": "enum",
+          "options": [
+            "16",
+            "24",
+            "32f"
+          ],
+          "optionLabels": [
+            "16-bit PCM",
+            "24-bit PCM",
+            "32-bit float"
+          ],
+          "default": "16",
+          "group": "文件"
+        }
+      ]
+    },
+    {
+      "type": "nearest_interval",
+      "name": "最接近音程",
+      "package": "audio",
+      "category": "process",
+      "desc": "输入一路声音，实时估计基频并输出与参考音最接近的音程数据（音名、半音距离、音分偏差与置信度）。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "out",
+          "label": "音程",
+          "kind": "interval"
+        }
+      ],
+      "summary": [],
+      "params": [
+        {
+          "key": "ref_midi",
+          "label": "参考音",
+          "type": "int",
+          "default": 69,
+          "min": 24,
+          "max": 96,
+          "group": "音程",
+          "hint": "比较音程的基准 MIDI 音高（69 = A4 440 Hz）；输出半音数 = 检测音高 - 参考音"
+        },
+        {
+          "key": "min_freq",
+          "label": "最低频率",
+          "type": "float",
+          "default": 80,
+          "min": 40,
+          "max": 500,
+          "unit": "Hz",
+          "step": 5,
+          "group": "检测",
+          "hint": "允许检测的最低基频，决定 YIN 搜索的最大周期"
+        },
+        {
+          "key": "max_freq",
+          "label": "最高频率",
+          "type": "float",
+          "default": 1600,
+          "min": 400,
+          "max": 6000,
+          "unit": "Hz",
+          "step": 50,
+          "group": "检测",
+          "hint": "允许检测的最高基频，决定 YIN 搜索的最小周期"
+        },
+        {
+          "key": "threshold",
+          "label": "起音门限",
+          "type": "float",
+          "default": 0.008,
+          "min": 0.0005,
+          "max": 0.2,
+          "step": 0.001,
+          "group": "检测",
+          "hint": "输入信号 RMS 低于此值时判定为静音 / 休止，不输出音高"
+        },
+        {
+          "key": "yin_threshold",
+          "label": "周期判定",
+          "type": "float",
+          "default": 0.18,
+          "min": 0.05,
+          "max": 0.5,
+          "step": 0.01,
+          "group": "检测",
+          "hint": "YIN 归一化差分门限：越小越严格，噪声下更不易误判"
+        },
+        {
+          "key": "smooth",
+          "label": "读数平滑",
+          "type": "float",
+          "default": 0.6,
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05,
+          "group": "检测",
+          "hint": "相邻分析帧之间的 MIDI 音高指数平滑系数，抑制读数抖动"
+        }
+      ]
+    },
+    {
+      "type": "fifth_circle",
+      "name": "五度图",
+      "package": "audio",
+      "category": "output",
+      "desc": "输出类汇点：接收「音程数据」绘制五度圈（顺时针每格 +7 半音 / 纯五度），显示当前最接近音程、音分偏差、历史暂留余辉与相邻音程变化连线。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "音程",
+          "kind": "interval"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "link_mode",
+        "link_keep"
+      ],
+      "params": [
+        {
+          "key": "root_midi",
+          "label": "参考音",
+          "type": "int",
+          "default": 69,
+          "min": 24,
+          "max": 96,
+          "group": "显示",
+          "hint": "五度圈中心的参考音（69 = A4），音程读数相对该音计算"
+        },
+        {
+          "key": "show_names",
+          "label": "显示音名",
+          "type": "bool",
+          "default": true,
+          "group": "显示"
+        },
+        {
+          "key": "persist",
+          "label": "暂留",
+          "type": "bool",
+          "default": true,
+          "group": "显示",
+          "hint": "保留历史余辉与变化连线并按衰减系数淡出；关闭时每帧清空，只显示当前音程与最后一条变化"
+        },
+        {
+          "key": "decay",
+          "label": "余辉衰减",
+          "type": "float",
+          "default": 0.985,
+          "min": 0.8,
+          "max": 0.999,
+          "step": 0.005,
+          "group": "显示",
+          "hint": "十二音级历史强度与变化连线每帧的衰减系数，越大暂留越久"
+        },
+        {
+          "key": "link_mode",
+          "label": "变化连线",
+          "type": "enum",
+          "options": [0, 1, 2],
+          "optionLabels": ["关闭", "直线", "弧线"],
+          "default": 1,
+          "group": "连线",
+          "hint": "音高变化时，从前一个音程到下一个音程绘制连线"
+        },
+        {
+          "key": "link_keep",
+          "label": "连线保留数量",
+          "type": "int",
+          "default": 24,
+          "min": 1,
+          "max": 128,
+          "group": "连线",
+          "hint": "最多保留最近多少条变化连线，超出丢弃最旧"
+        }
+      ]
+    },
+    {
+      "type": "interval_buffer",
+      "name": "音程缓存器",
+      "package": "core",
+      "category": "output",
+      "desc": "输出类汇点：将持续算出的「最接近音程」按时间与时长记录为音符片段（钢琴卷帘时间轴），是音程编辑器的反算；可一键把缓存乐谱写回音程编辑器。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "音程",
+          "kind": "interval"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "min_conf",
+        "hold_ms"
+      ],
+      "params": [
+        {
+          "key": "min_conf",
+          "label": "置信门限",
+          "type": "float",
+          "default": 0.35,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "group": "记录",
+          "hint": "相邻帧音高置信度低于该值视为休止 / 无效，不记入音符"
+        },
+        {
+          "key": "hold_ms",
+          "label": "最短音符",
+          "type": "int",
+          "default": 120,
+          "min": 20,
+          "max": 1000,
+          "unit": "ms",
+          "group": "记录",
+          "hint": "连续同音高短于此时长的抖动片段被丢弃，避免检测器瞬时误判"
+        },
+        {
+          "key": "max_notes",
+          "label": "缓存上限",
+          "type": "int",
+          "default": 2048,
+          "min": 64,
+          "max": 16384,
+          "group": "记录",
+          "hint": "最多保留的音符片段数量，超出后丢弃最旧；复位引擎时全部清空"
+        }
+      ]
+    },
+    {
+      "type": "oscilloscope",
+      "name": "示波器",
+      "package": "core",
+      "category": "output",
+      "desc": "输出类汇点：按触发条件一次采集一段波形显示；开启波形暂留后，每次新采集与历史采集叠加，旧波形逐次变淡，可设置暂留深度与淡出系数。",
+      "inputs": [
+        {
+          "id": "in",
+          "label": "入",
+          "kind": "stream"
+        }
+      ],
+      "outputs": [],
+      "summary": [
+        "persist",
+        "depth",
+        "trigger"
+      ],
+      "params": [
+        {
+          "key": "persist",
+          "label": "波形暂留",
+          "type": "bool",
+          "default": true,
+          "group": "暂留",
+          "hint": "开启后每次采集的波形与历史采集叠加并逐次变淡；关闭则每次采集清空，仅显示最新一段"
+        },
+        {
+          "key": "depth",
+          "label": "暂留深度",
+          "type": "int",
+          "default": 8,
+          "min": 1,
+          "max": 32,
+          "group": "暂留",
+          "hint": "最多叠加保留最近多少次采集的波形；每来一次新采集，旧波形依次变淡，超出时丢弃最旧"
+        },
+        {
+          "key": "fade",
+          "label": "淡出系数",
+          "type": "float",
+          "default": 0.68,
+          "min": 0.2,
+          "max": 0.95,
+          "step": 0.02,
+          "group": "暂留",
+          "hint": "旧波形每被新一代采集替代时的亮度乘数；越小变淡越快"
+        },
+        {
+          "key": "time_ms",
+          "label": "采样时长",
+          "type": "float",
+          "default": 20.0,
+          "min": 1.0,
+          "max": 500.0,
+          "step": 1.0,
+          "unit": "ms",
+          "group": "采集",
+          "hint": "一次采集所显示的时间窗长度；边沿触发时前 1/4 为触发前预触发"
+        },
+        {
+          "key": "trigger",
+          "label": "触发方式",
+          "type": "enum",
+          "options": [
+            "auto",
+            "rise",
+            "fall",
+            "free"
+          ],
+          "optionLabels": [
+            "自动（按间隔）",
+            "上升沿",
+            "下降沿",
+            "自由扫描"
+          ],
+          "default": "auto",
+          "group": "采集",
+          "hint": "一次采集的触发条件；边沿触发会把每次波形对齐到同一触发点"
+        },
+        {
+          "key": "level",
+          "label": "触发电平",
+          "type": "float",
+          "default": 0.0,
+          "min": -1.0,
+          "max": 1.0,
+          "step": 0.05,
+          "group": "采集",
+          "hint": "上升沿 / 下降沿触发的电平阈值"
+        },
+        {
+          "key": "hold_ms",
+          "label": "采集间隔",
+          "type": "int",
+          "default": 120,
+          "min": 10,
+          "max": 2000,
+          "unit": "ms",
+          "group": "采集",
+          "hint": "两次采集的最小时间间隔，决定暂留叠加的节奏"
+        },
+        {
+          "key": "v_range",
+          "label": "幅度范围",
+          "type": "float",
+          "default": 1.0,
+          "min": 0.05,
+          "max": 4.0,
+          "step": 0.05,
+          "group": "显示",
+          "hint": "纵轴满量程为 ±该值"
+        }
+      ]
+    }
+  ]
+}

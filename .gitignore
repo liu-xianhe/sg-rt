@@ -1,0 +1,53 @@
+# ===== Rust 构建产物 =====
+/target/
+**/target/
+**/*.rs.bk
+
+# ===== 运行/录制输出（程序实时写盘的文件） =====
+/render/*.wav
+/render/*.csv
+/render/*.raw
+/render/*.png
+/render/*.jpg
+/render/*.tmp
+/tests/output/
+*.tmp
+
+# ===== 临时脚本、截图与日志 =====
+*.log
+*.bak
+*.orig
+*.rej
+*.swp
+*~
+/shots/
+
+# ===== Python（script 节点 / runtime/python） =====
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ===== WorkBuddy 本地工作区数据（记忆、临时文件） =====
+.workbuddy/
+
+# ===== 编辑器 / IDE =====
+.idea/
+.vscode/
+*.iml
+*.code-workspace
+.history/
+
+# ===== 环境变量与本地密钥 =====
+.env
+.env.*
+
+# ===== 操作系统杂项 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
