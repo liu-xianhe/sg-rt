@@ -40,9 +40,11 @@ pub fn run() {
     let fullscreen = args.iter().any(|a| a == "--fullscreen");
     let start_maximized = !windowed && !fullscreen;
 
-    // 默认以最大化（全屏工作区）打开；`--windowed` 固定 1500×940 便于脚本探针，`--fullscreen` 无边全屏
-    // 注意：最大化时不要再设置 inner_size —— eframe 初始化后会把 inner_size 再应用一次，
-    // 而 winit 的 request_inner_size 会清除 MAXIMIZED 标志，导致窗口变回 1500×940。
+    // 默认最大化打开（工作区铺满）；`--windowed` 固定 1500×940 便于脚本探针，`--fullscreen` 无边全屏。
+    // 注意：Windows 上不要用 ViewportBuilder::with_maximized(true) —— winit 创建隐藏窗口时会先
+    // ShowWindow(SW_MAXIMIZE) 再隐藏，启动瞬间会闪烁一次；也绝不能同时设置 inner_size（winit 的
+    // request_inner_size 会清除 MAXIMIZED）。最大化改由 App::new 在窗口隐藏期间直接完成
+    // （maximize_hidden_window），eframe 首帧即按最大化尺寸布局并只显示一次。
     let mut viewport = egui::ViewportBuilder::default()
         .with_min_inner_size([1120.0, 680.0])
         .with_title("SG-RT · 实时数字波处理工作台");
@@ -51,7 +53,10 @@ pub fn run() {
     } else if windowed {
         viewport = viewport.with_inner_size([1500.0, 940.0]);
     } else {
-        viewport = viewport.with_maximized(true);
+        #[cfg(not(target_os = "windows"))]
+        {
+            viewport = viewport.with_maximized(true);
+        }
     }
     let options = eframe::NativeOptions {
         viewport,

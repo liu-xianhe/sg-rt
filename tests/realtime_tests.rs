@@ -2014,8 +2014,84 @@ fn spec3d_right_drag_rotates_view() {
     sg_rt::ui::spec3d_ui::rotate_by_drag(&mut v, egui::vec2(60.0, -40.0));
     assert!(v.yaw > y0 && v.pitch > p0, "右键拖动应改变视角：{:?}", (v.yaw, v.pitch));
     sg_rt::ui::spec3d_ui::rotate_by_drag(&mut v, egui::vec2(1000.0, 1000.0));
-    assert_eq!(v.yaw, 85.0);
-    assert_eq!(v.pitch, 8.0);
+    assert_eq!(v.yaw, 180.0, "偏航应支持到 ±180°");
+    assert_eq!(v.pitch, 0.0, "俯仰下限为 0°");
+    sg_rt::ui::spec3d_ui::rotate_by_drag(&mut v, egui::vec2(0.0, -1000.0));
+    assert_eq!(v.pitch, 90.0, "俯仰应支持到 90°");
+}
+
+/// 3D 时域频谱图滚轮缩放：默认 1.0，向上滚放大、向下滚缩小，并限幅在 [0.35, 3.2]。
+#[test]
+fn spec3d_wheel_zooms_view() {
+    let mut v = sg_rt::ui::spec3d_ui::Spec3DView::default();
+    assert_eq!(v.zoom, 1.0);
+    sg_rt::ui::spec3d_ui::zoom_by_scroll(&mut v, 120.0);
+    assert!(v.zoom > 1.0, "向上滚应放大：{}", v.zoom);
+    let up = v.zoom;
+    sg_rt::ui::spec3d_ui::zoom_by_scroll(&mut v, -120.0);
+    assert!(v.zoom < up, "向下滚应缩小：{}", v.zoom);
+    for _ in 0..50 {
+        sg_rt::ui::spec3d_ui::zoom_by_scroll(&mut v, 500.0);
+    }
+    assert_eq!(v.zoom, sg_rt::ui::spec3d_ui::ZOOM_MAX);
+    for _ in 0..50 {
+        sg_rt::ui::spec3d_ui::zoom_by_scroll(&mut v, -500.0);
+    }
+    assert_eq!(v.zoom, sg_rt::ui::spec3d_ui::ZOOM_MIN);
+    sg_rt::ui::spec3d_ui::reset_view(&mut v);
+    assert_eq!(v.zoom, 1.0);
+    assert_eq!(v.yaw, sg_rt::ui::spec3d_ui::DEFAULT_YAW);
+    assert_eq!(v.pitch, sg_rt::ui::spec3d_ui::DEFAULT_PITCH);
+}
+
+/// 3D 视图记录深度：默认只保留最近 depth_s 秒的瀑布行窗口，录制不足深度时显示全部。
+#[test]
+fn spec3d_depth_axis_is_fixed_scale() {
+    use sg_rt::engine::RecorderData;
+    use sg_rt::ui::spec3d_ui::{depth_grid_times, DepthAxis, Spec3DView, DEFAULT_DEPTH_S};
+    let mk = |rows: usize, hop: f64| {
+        let mut d = RecorderData::default();
+        d.wf_rows = rows;
+        d.wf_hop_s = hop;
+        d.duration_s = rows as f64 * hop;
+        d
+    };
+    let v = Spec3DView::default();
+    assert_eq!(v.depth_s, DEFAULT_DEPTH_S);
+    // 100 行 × 0.1 s：最新行时刻 9.9 s；固定深度 2 s 时纵深恒对应 7.9…9.9 s
+    let ax = DepthAxis::new(&mk(100, 0.1), 2.0);
+    assert!((ax.t_new - 9.9).abs() < 1e-9);
+    assert!((ax.z_at(9.9) - 0.5).abs() < 1e-9);
+    assert!((ax.z_at(7.9) + 0.5).abs() < 1e-5);
+    assert!((ax.row_at(0.5) - 99.0).abs() < 1e-6);
+    assert!((ax.row_at(-0.5) - 79.0).abs() < 1e-6);
+    assert!((ax.data_z_start() + 0.5).abs() < 1e-6);
+    // 录制不足深度：旧数据不拉伸铺满纵深，只占前缘一段（后段留空）
+    let short = DepthAxis::new(&mk(20, 0.1), 10.0); // t_new = 1.9 s
+    assert!((short.data_z_start() - (0.5 - 1.9 / 10.0)).abs() < 1e-5);
+    assert!(short.data_z_start() > -0.5 && short.data_z_start() < 0.5);
+    // 采样时刻锚定绝对时间：新行到来后已有格点时刻不变，只沿纵深匀速后退（不重采样跳变）
+    let a1 = DepthAxis::new(&mk(100, 0.1), 2.0);
+    let a2 = DepthAxis::new(&mk(101, 0.1), 2.0);
+    let g1 = depth_grid_times(&a1, 21);
+    let g2 = depth_grid_times(&a2, 21);
+    assert_eq!(g1.len(), 21);
+    assert!((g1[0] - 7.9).abs() < 1e-9 && (g1[20] - 9.9).abs() < 1e-9);
+    assert_eq!(g2.len(), 21);
+    assert!((g2[0] - 8.0).abs() < 1e-9 && (g2[20] - 10.0).abs() < 1e-9);
+    for t in [8.0, 8.5, 9.0, 9.5] {
+        assert!(g1.iter().any(|&x| (x - t).abs() < 1e-9), "旧格点 {t} 应保留");
+        assert!(g2.iter().any(|&x| (x - t).abs() < 1e-9), "旧格点 {t} 应保留");
+        assert!(
+            (a2.z_at(t) - a1.z_at(t) + 0.1 / 2.0).abs() < 1e-4,
+            "旧格点在新增一行后应只后退半格：{t}"
+        );
+    }
+    // 空历史安全
+    let empty = RecorderData::default();
+    let eax = DepthAxis::new(&empty, 5.0);
+    assert_eq!(eax.row_at(0.5), 0.0);
+    assert!(depth_grid_times(&eax, 48).is_empty());
 }
 
 /// 八度升降处理：升八度频率 ×2、降八度 ÷2，时长保持不变，mix=0 为原声直通。

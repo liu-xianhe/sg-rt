@@ -959,8 +959,10 @@ impl AutoShot {
             app.tool_float[i].pos = egui::pos2(app.canvas_rect.left() + 160.0, app.canvas_rect.top() + 60.0);
             app.tool_float[i].size = egui::vec2(780.0, 520.0);
             let v = app.spec3d_views.entry("spec3d".into()).or_default();
-            v.yaw = 42.0;
-            v.pitch = 58.0;
+            v.yaw = 138.0;
+            v.pitch = 62.0;
+            v.zoom = 1.12;
+            v.depth_s = 1.0;
             app.view_zoom = 1.0;
             app.view_pan = egui::vec2(0.0, 0.0);
             app.view_touched = false;

@@ -161,9 +161,6 @@ pub struct App {
     pub catalog_top: usize,
     /// 每次打开右键菜单递增，使菜单位置/尺寸不继承上一个菜单（避免滚动区域被旧高度限制）
     pub ctx_menu_serial: u32,
-    /// 启动后第一帧请求最大化（winit 在隐藏窗口上设置 maximized 可能被显示步骤覆盖）
-    pub start_maximized: bool,
-
     /// 全部窗口的浮空位置 / 尺寸、最大化与拖动停靠状态
     pub tool_float: [ToolFloat; 12],
     pub tool_maximized: [bool; 12],
@@ -263,6 +260,84 @@ def soft_clip(x: RealStream[1], drive: float = 1.5) -> RealStream[1]:
     }
 }
 
+/// Win32 绑定：用于在窗口仍隐藏时直接切换最大化（见 `maximize_hidden_window`）。
+#[cfg(target_os = "windows")]
+mod win32 {
+    use std::ffi::c_void;
+    pub const SW_HIDE: i32 = 0;
+    pub const SW_MAXIMIZE: i32 = 3;
+    pub const DWMWA_CLOAK: u32 = 13;
+
+    #[link(name = "user32")]
+    extern "system" {
+        pub fn GetCurrentProcessId() -> u32;
+        pub fn EnumWindows(cb: unsafe extern "system" fn(*mut c_void, *mut c_void) -> i32, lparam: *mut c_void) -> i32;
+        pub fn GetWindowThreadProcessId(hwnd: *mut c_void, pid: *mut u32) -> u32;
+        pub fn IsWindowVisible(hwnd: *mut c_void) -> i32;
+        pub fn GetWindowTextW(hwnd: *mut c_void, buf: *mut u16, max: i32) -> i32;
+        pub fn IsWindow(hwnd: *mut c_void) -> i32;
+        pub fn ShowWindow(hwnd: *mut c_void, cmd: i32) -> i32;
+    }
+    #[link(name = "dwmapi")]
+    extern "system" {
+        pub fn DwmSetWindowAttribute(hwnd: *mut c_void, attr: u32, val: *const c_void, size: u32) -> i32;
+    }
+}
+
+/// 在窗口仍隐藏时（eframe 首帧才显示）切换为最大化，避免启动闪烁。
+///
+/// - `ViewportBuilder::with_maximized(true)` 在 winit 创建隐藏窗口时会先 `ShowWindow(SW_MAXIMIZE)`
+///   再隐藏，启动瞬间会闪出一个空白窗口；
+/// - 首帧再发 `ViewportCommand::Maximized` 则在窗口已显示之后才最大化，会先看到小窗口再跳大。
+///
+/// 这里在 `App::new` 期间（窗口已创建且隐藏、尚未绘制）直接最大化它：先用 DWM cloak 确保隐藏期
+/// 完全不被合成器绘制，`SW_MAXIMIZE` 后立即隐藏，等 eframe 首帧按最大化尺寸画完自然显示一次。
+#[cfg(target_os = "windows")]
+fn maximize_hidden_window() {
+    use std::ffi::c_void;
+
+    struct Ctx {
+        pid: u32,
+        found: *mut c_void,
+    }
+
+    unsafe extern "system" fn find(hwnd: *mut c_void, lparam: *mut c_void) -> i32 {
+        let ctx = &mut *(lparam as *mut Ctx);
+        let mut wpid = 0u32;
+        win32::GetWindowThreadProcessId(hwnd, &mut wpid);
+        if wpid != ctx.pid || win32::IsWindowVisible(hwnd) != 0 {
+            return 1;
+        }
+        let mut buf = [0u16; 64];
+        let n = win32::GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32);
+        let n = n.clamp(0, buf.len() as i32) as usize;
+        let title = String::from_utf16_lossy(&buf[..n]);
+        if title.starts_with("SG-RT") && win32::IsWindow(hwnd) != 0 {
+            ctx.found = hwnd;
+            return 0;
+        }
+        1
+    }
+
+    let mut ctx = Ctx { pid: unsafe { win32::GetCurrentProcessId() }, found: std::ptr::null_mut() };
+    unsafe {
+        win32::EnumWindows(find, &mut ctx as *mut Ctx as *mut c_void);
+        let hwnd = ctx.found;
+        if hwnd.is_null() {
+            return;
+        }
+        let cloak: i32 = 1;
+        let _ = win32::DwmSetWindowAttribute(hwnd, win32::DWMWA_CLOAK, &cloak as *const i32 as *const c_void, 4);
+        win32::ShowWindow(hwnd, win32::SW_MAXIMIZE);
+        win32::ShowWindow(hwnd, win32::SW_HIDE);
+        let uncloak: i32 = 0;
+        let _ = win32::DwmSetWindowAttribute(hwnd, win32::DWMWA_CLOAK, &uncloak as *const i32 as *const c_void, 4);
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn maximize_hidden_window() {}
+
 impl App {
     pub fn new(
         cc: &eframe::CreationContext<'_>,
@@ -271,6 +346,11 @@ impl App {
         shots_dir: Option<PathBuf>,
         start_maximized: bool,
     ) -> Self {
+        // 默认最大化启动：趁窗口仍隐藏（eframe 首帧才显示）把它切成最大化，首帧直接按最大化尺寸布局，
+        // 只显示一次，避免“先闪一个小窗口 / 空白窗口再跳成最大化”。
+        if start_maximized {
+            maximize_hidden_window();
+        }
         theme::setup(&cc.egui_ctx);
         let (project, path, note) = match project_arg.and_then(|p| load_project_file(&p).ok()) {
             Some((p, path)) => (p, Some(path), String::new()),
@@ -327,7 +407,6 @@ impl App {
             logged_issues: std::collections::HashSet::new(),
             catalog_top: 0,
             ctx_menu_serial: 0,
-            start_maximized,
             tool_float: [
                 ToolFloat::default_for(DockWin::Messages),
                 ToolFloat::default_for(DockWin::Spectrum),
@@ -1633,17 +1712,17 @@ pub fn save_project_file(project: &Project, path: &std::path::Path) -> Result<()
 }
 
 impl eframe::App for App {
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        // 不透明深色清屏：首帧 / 隐藏绘制阶段任何未覆盖区域都是主题底色，不出现白屏或半透明闪烁
+        let c = theme::CANVAS;
+        [c.r() as f32 / 255.0, c.g() as f32 / 255.0, c.b() as f32 / 255.0, 1.0]
+    }
+
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let now = Instant::now();
         let dt_raw = now.duration_since(self.last_frame).as_secs_f32();
         let dt = dt_raw.clamp(0.0, 0.2);
         self.last_frame = now;
-
-        // 默认全屏（最大化）打开：首帧窗口可见后再请求最大化
-        if self.start_maximized {
-            self.start_maximized = false;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true));
-        }
         // 工具窗口拖动：松开时决定停靠 / 浮空
         self.tool_drag_update(ctx);
         // 内置自动截图（`--shots <目录>`）
